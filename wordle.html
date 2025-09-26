@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #121213;
+            color: white;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 5px;
+            margin-bottom: 30px;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+        
+        .cell {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #3a3a3c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background-color: #121213;
+        }
+        
+        .cell.correct {
+            background-color: #538d4e;
+            border-color: #538d4e;
+        }
+        
+        .cell.present {
+            background-color: #b59f3b;
+            border-color: #b59f3b;
+        }
+        
+        .cell.absent {
+            background-color: #3a3a3c;
+            border-color: #3a3a3c;
+        }
+        
+        .cell.filled {
+            border-color: #565758;
+        }
+        
+        .input-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        input {
+            padding: 10px;
+            font-size: 18px;
+            width: 200px;
+            text-transform: uppercase;
+            background-color: #121213;
+            color: white;
+            border: 2px solid #3a3a3c;
+            border-radius: 4px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin-left: 10px;
+            background-color: #538d4e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background-color: #6aaa64;
+        }
+        
+        button:disabled {
+            background-color: #3a3a3c;
+            cursor: not-allowed;
+        }
+        
+        .message {
+            text-align: center;
+            font-size: 18px;
+            margin-top: 20px;
+            min-height: 25px;
+        }
+        
+        .new-game {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .stats {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #818384;
+        }
+    </style>
+</head>
+<body>
+    <h1>🟩 WORDLE 🟨</h1>
+    
+    <div class="stats">
+        <div>Palabra actual: <span id="wordHint"></span></div>
+        <div>Intentos restantes: <span id="attemptsLeft">5</span></div>
+    </div>
+    
+    <div class="game-board" id="gameBoard"></div>
+    
+    <div class="input-section">
+        <input type="text" id="guessInput" maxlength="5" placeholder="Ingresa tu palabra">
+        <button onclick="makeGuess()" id="submitBtn">Enviar</button>
+    </div>
+    
+    <div class="message" id="message"></div>
+    
+    <div class="new-game">
+        <button onclick="newGame()">Nueva Palabra</button>
+    </div>
+
+    <script>
+        const WORDS = [
+            'PIANO', 'GATOS', 'LIBRO', 'PLAYA', 'MUNDO', 'FUEGO', 'AGUA', 'TIERRA',
+            'CIELO', 'NOCHE', 'SOLAR', 'LUNAR', 'VERDE', 'AZUL', 'ROJO', 'NEGRO',
+            'BLANCO', 'CASA', 'MESA', 'SILLA', 'PUERTA', 'VENTANA', 'JARDIN', 'FLORES',
+            'ARBOLES', 'MONTAÑA', 'VALLE', 'CIUDAD', 'PUEBLO', 'CAMINO', 'PUENTE', 'BARCO'
+        ];
+        
+        let currentWord = '';
+        let currentAttempt = 0;
+        let gameOver = false;
+        let maxAttempts = 5;
+        
+        function initGame() {
+            currentWord = WORDS[Math.floor(Math.random() * WORDS.length)];
+            currentAttempt = 0;
+            gameOver = false;
+            
+            document.getElementById('wordHint').textContent = `${currentWord.length} letras`;
+            document.getElementById('attemptsLeft').textContent = maxAttempts;
+            document.getElementById('message').textContent = '';
+            document.getElementById('guessInput').value = '';
+            document.getElementById('guessInput').disabled = false;
+            document.getElementById('submitBtn').disabled = false;
+            
+            createBoard();
+        }
+        
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.id = `row-${i}`;
+                
+                for (let j = 0; j < 5; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${i}-${j}`;
+                    row.appendChild(cell);
+                }
+                
+                board.appendChild(row);
+            }
+        }
+        
+        function makeGuess() {
+            if (gameOver) return;
+            
+            const guess = document.getElementById('guessInput').value.toUpperCase().trim();
+            
+            if (guess.length !== 5) {
+                document.getElementById('message').textContent = 'La palabra debe tener 5 letras';
+                return;
+            }
+            
+            if (!/^[A-ZÁÉÍÓÚÑ]+$/.test(guess)) {
+                document.getElementById('message').textContent = 'Solo se permiten letras';
+                return;
+            }
+            
+            processGuess(guess);
+            document.getElementById('guessInput').value = '';
+        }
+        
+        function processGuess(guess) {
+            const row = document.getElementById(`row-${currentAttempt}`);
+            const cells = row.children;
+            
+            // Crear arrays para el análisis
+            const wordArray = currentWord.split('');
+            const guessArray = guess.split('');
+            const result = new Array(5).fill('absent');
+            const wordUsed = new Array(5).fill(false);
+            
+            // Primera pasada: marcar letras correctas en posición correcta
+            for (let i = 0; i < 5; i++) {
+                if (guessArray[i] === wordArray[i]) {
+                    result[i] = 'correct';
+                    wordUsed[i] = true;
+                }
+            }
+            
+            // Segunda pasada: marcar letras correctas en posición incorrecta
+            for (let i = 0; i < 5; i++) {
+                if (result[i] === 'absent') {
+                    for (let j = 0; j < 5; j++) {
+                        if (!wordUsed[j] && guessArray[i] === wordArray[j]) {
+                            result[i] = 'present';
+                            wordUsed[j] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            // Aplicar estilos a las celdas
+            for (let i = 0; i < 5; i++) {
+                cells[i].textContent = guessArray[i];
+                cells[i].className = `cell ${result[i]}`;
+            }
+            
+            currentAttempt++;
+            document.getElementById('attemptsLeft').textContent = maxAttempts - currentAttempt;
+            
+            // Verificar si ganó
+            if (guess === currentWord) {
+                document.getElementById('message').textContent = '🎉 ¡Felicitaciones! ¡Adivinaste la palabra!';
+                document.getElementById('submitBtn').disabled = true;
+                document.getElementById('guessInput').disabled = true;
+                gameOver = true;
+                return;
+            }
+            
+            // Verificar si perdió
+            if (currentAttempt >= maxAttempts) {
+                document.getElementById('message').textContent = `😔 Se acabaron los intentos. La palabra era: ${currentWord}`;
+                document.getElementById('submitBtn').disabled = true;
+                gameOver = true;
+                return;
+            }
+            
+            document.getElementById('message').textContent = `Intento ${currentAttempt}/${maxAttempts}`;
+        }
+        
+        function newGame() {
+            initGame();
+        }
+        
+        // Permitir envío con Enter
+        document.getElementById('guessInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+        
+        // Inicializar el juego
+        initGame();
+    </script>
+</body>
+</html>
